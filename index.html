@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Design Audit Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0b0c0e;
+    --surface: #13151a;
+    --border: #22262f;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --accent: #6ee7b7;
+    --accent2: #a78bfa;
+    --critical: #f87171;
+    --high: #fb923c;
+    --medium: #fbbf24;
+    --low: #34d399;
+    --info: #60a5fa;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+  header span { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-left: 8px; }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 60px 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface);
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: #0f1a15; }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+  .upload-icon { font-size: 40px; margin-bottom: 16px; }
+  .upload-zone h2 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .upload-zone p { color: var(--muted); font-size: 14px; font-family: var(--mono); }
+
+  .preview-wrap {
+    display: none;
+    margin-top: 20px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .preview-wrap img { width: 100%; max-height: 400px; object-fit: contain; background: #000; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--accent);
+    color: #0b1a12;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 15px;
+    padding: 14px 32px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 24px;
+    width: 100%;
+    justify-content: center;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(0,0,0,0.2);
+    border-top-color: #0b1a12;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-box {
+    display: none;
+    background: #1a0f0f;
+    border: 1px solid #f87171;
+    border-radius: 10px;
+    padding: 16px 20px;
+    color: var(--critical);
+    font-family: var(--mono);
+    font-size: 13px;
+    margin-top: 20px;
+  }
+
+  .results { display: none; margin-top: 40px; }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .results-header h2 { font-size: 22px; font-weight: 800; }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-critical { background: #2d1010; color: var(--critical); }
+  .badge-high     { background: #2d1a0a; color: var(--high); }
+  .badge-medium   { background: #2d200a; color: var(--medium); }
+  .badge-low      { background: #0a2d1a; color: var(--low); }
+  .badge-info     { background: #0a1a2d; color: var(--info); }
+
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 24px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #c0c4cc;
+  }
+
+  .meta-row {
+    display: flex; gap: 20px; flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+
+  .meta-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .meta-item .label { color: var(--muted); margin-bottom: 4px; }
+  .meta-item .value { color: var(--text); font-weight: 500; font-size: 18px; }
+
+  .finding-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 12px;
+    border-left: 3px solid transparent;
+    transition: border-color 0.2s;
+  }
+
+  .finding-card:hover { border-left-color: var(--accent2); }
+
+  .finding-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .principle-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent2);
+    background: #1a1528;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .location {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .finding-impact {
+    font-size: 13px;
+    color: #9ca3af;
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+
+  .finding-rec {
+    font-size: 13px;
+    color: var(--text);
+    background: #0e1117;
+    border-radius: 6px;
+    padding: 10px 14px;
+    border-left: 2px solid var(--accent);
+    line-height: 1.5;
+  }
+
+  .confidence-bar {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--accent);
+    transition: width 0.6s ease;
+  }
+
+  .conf-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 50px;
+    text-align: right;
+  }
+
+  .json-toggle {
+    margin-top: 32px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .json-toggle-btn {
+    width: 100%;
+    background: var(--surface);
+    border: none;
+    color: var(--muted);
+    padding: 14px 20px;
+    text-align: left;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .json-toggle-btn:hover { color: var(--text); }
+
+  pre {
+    background: #080a0d;
+    padding: 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-x: auto;
+    color: #a3e6c8;
+    display: none;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🔍</div>
+  <h1>Design Audit Agent</h1>
+  <span>v1.0 · Agent 1 · Level 1</span>
+</header>
+
+<div class="container">
+  <div class="upload-zone" id="dropZone">
+    <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp"/>
+    <div class="upload-icon">📸</div>
+    <h2>Drop a screenshot to audit</h2>
+    <p>PNG · JPG · WebP · max 10MB</p>
+  </div>
+
+  <div class="preview-wrap" id="previewWrap">
+    <img id="preview" src="" alt="Preview"/>
+  </div>
+
+  <button class="btn" id="auditBtn" disabled onclick="runAudit()">
+    <div class="spinner" id="spinner"></div>
+    <span id="btnText">Select an image first</span>
+  </button>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="results" id="results">
+    <div class="results-header">
+      <h2>Audit Report</h2>
+      <span class="badge" id="overallBadge"></span>
+    </div>
+
+    <div class="meta-row" id="metaRow"></div>
+
+    <div class="summary-card" id="summaryCard"></div>
+
+    <div id="findingsList"></div>
+
+    <div class="json-toggle">
+      <button class="json-toggle-btn" onclick="toggleJson()">
+        <span>Raw JSON output</span>
+        <span id="jsonArrow">▼</span>
+      </button>
+      <pre id="jsonOutput"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+let selectedFile = null;
+let jsonVisible = false;
+let lastReport = null;
+
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const preview = document.getElementById('preview');
+const previewWrap = document.getElementById('previewWrap');
+const auditBtn = document.getElementById('auditBtn');
+const btnText = document.getElementById('btnText');
+const spinner = document.getElementById('spinner');
+const errorBox = document.getElementById('errorBox');
+const results = document.getElementById('results');
+
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag');
+  handleFile(e.dataTransfer.files[0]);
+});
+
+function handleFile(file) {
+  if (!file) return;
+  const allowed = ['image/png','image/jpeg','image/webp'];
+  if (!allowed.includes(file.type)) {
+    showError('Unsupported file type. Please use PNG, JPG, or WebP.');
+    resetUploadState();
+    return;
+  }
+  selectedFile = file;
+  const url = URL.createObjectURL(file);
+  preview.src = url;
+  previewWrap.style.display = 'block';
+  auditBtn.disabled = false;
+  btnText.textContent = `Audit "${file.name}"`;
+  errorBox.style.display = 'none';
+  results.style.display = 'none';
+}
+
+function resetUploadState() {
+  selectedFile = null;
+  preview.src = '';
+  previewWrap.style.display = 'none';
+  auditBtn.disabled = true;
+  btnText.textContent = 'Select an image first';
+}
+
+async function runAudit() {
+  if (!selectedFile) return;
+
+  auditBtn.disabled = true;
+  spinner.style.display = 'block';
+  btnText.textContent = 'Analysing with Claude Vision...';
+  errorBox.style.display = 'none';
+  results.style.display = 'none';
+
+  const formData = new FormData();
+  formData.append('file', selectedFile);
+
+  try {
+    const res = await fetch('/audit', { method: 'POST', body: formData });
+    const data = await res.json();
+
+    if (!res.ok) {
+      let errorMsg = `Error ${res.status}`;
+      if (data && data.detail) {
+        if (Array.isArray(data.detail)) {
+          errorMsg = data.detail.map(err => {
+            if (err.loc && err.msg) {
+              return `${err.loc.join('.')}: ${err.msg}`;
+            }
+            return JSON.stringify(err);
+          }).join('; ');
+        } else {
+          errorMsg = data.detail;
+        }
+      }
+      showError(errorMsg);
+      return;
+    }
+
+    lastReport = data;
+    renderResults(data);
+  } catch (err) {
+    showError('Network error — is the server running on port 8000?');
+  } finally {
+    auditBtn.disabled = false;
+    spinner.style.display = 'none';
+    btnText.textContent = `Re-audit "${selectedFile.name}"`;
+  }
+}
+
+function renderResults(report) {
+  // Overall badge
+  const badge = document.getElementById('overallBadge');
+  badge.textContent = report.overall_severity;
+  badge.className = `badge badge-${report.overall_severity}`;
+
+  // Meta
+  const meta = document.getElementById('metaRow');
+  meta.innerHTML = `
+    <div class="meta-item"><div class="label">Findings</div><div class="value">${report.findings.length}</div></div>
+    <div class="meta-item"><div class="label">Overall</div><div class="value">${report.overall_severity.toUpperCase()}</div></div>
+    <div class="meta-item"><div class="label">Model</div><div class="value" style="font-size:13px">${report.scan_meta.model}</div></div>
+    <div class="meta-item"><div class="label">Scanned at</div><div class="value" style="font-size:13px">${report.scan_meta.timestamp}</div></div>
+  `;
+
+  // Summary
+  document.getElementById('summaryCard').textContent = report.summary;
+
+  // Findings
+  const list = document.getElementById('findingsList');
+  list.innerHTML = report.findings.map((f, i) => `
+    <div class="finding-card">
+      <div class="finding-top">
+        <span class="badge badge-${f.severity}">${f.severity}</span>
+        <span class="principle-tag">${f.principle}</span>
+        <span class="location">📍 ${f.location}</span>
+      </div>
+      <div class="finding-impact">⚠️ ${f.user_impact}</div>
+      <div class="finding-rec">✅ ${f.recommendation}</div>
+      <div class="confidence-bar">
+        <div class="bar-track"><div class="bar-fill" style="width:${f.confidence}%"></div></div>
+        <div class="conf-label">Confidence: ${f.confidence}%</div>
+      </div>
+    </div>
+  `).join('');
+
+  // JSON output
+  document.getElementById('jsonOutput').textContent = JSON.stringify(report, null, 2);
+
+  results.style.display = 'block';
+  results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function toggleJson() {
+  jsonVisible = !jsonVisible;
+  document.getElementById('jsonOutput').style.display = jsonVisible ? 'block' : 'none';
+  document.getElementById('jsonArrow').textContent = jsonVisible ? '▲' : '▼';
+}
+
+function showError(msg) {
+  errorBox.textContent = '⚠ ' + msg;
+  errorBox.style.display = 'block';
+}
+</script>
+</body>
+</html>
