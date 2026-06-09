@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Level 3 Scan | Design Audit Agent</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0a;
+      --surface: #101318;
+      --border: #2b2f39;
+      --text: #f6f7f9;
+      --muted: #8e98a9;
+      --accent: #6ee7b7;
+      --accent2: #38bdf8;
+      --card: rgba(16, 22, 30, 0.92);
+      --shadow: 0 24px 60px rgba(0,0,0,0.3);
+      --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      --heading: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    body {
+      min-height: 100vh;
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--text);
+      background: radial-gradient(circle at top, #11161c 0%, #08090b 45%, #020203 100%);
+      opacity: 0;
+      transition: opacity 350ms ease;
+    }
+    h1,h2,h3,h4 { font-family: var(--heading); letter-spacing: -0.3px; }
+    a { color: inherit; }
+    .page { max-width: 1180px; margin: 0 auto; padding: 24px 28px 48px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+    .topbar h1 { font-family: var(--heading); font-size: 30px; letter-spacing: -0.3px; }
+    .back-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 999px; border: 1px solid rgba(110,231,183,0.3); color: #6ee7b7; font-size: 15px; font-weight: 600; background: rgba(110,231,183,0.08); text-decoration: none; margin-bottom: 24px; transition: background 0.2s; }
+    .back-btn:hover { background: rgba(110,231,183,0.15); }
+    .note { color: var(--muted); margin-top: 8px; font-size: 14px; }
+    .panel { background: var(--card); border: 1px solid rgba(255,255,255,0.05); border-radius: 24px; box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .panel h2 { font-size: 20px; margin-bottom: 18px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 18px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: 14px 22px; border-radius: 999px; border: none; cursor: pointer; font-weight: 700; transition: transform 0.2s ease, background 0.2s ease; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #061c15; }
+    .btn-secondary { background: rgba(255,255,255,0.05); color: var(--text); }
+    .btn-primary:hover, .btn-secondary:hover { transform: translateY(-1px); }
+    .status-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+    .status-card { border-radius: 24px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); padding: 20px; }
+    .status-card strong { display: block; margin-bottom: 10px; color: var(--accent); }
+    .status-value { font-size: 22px; font-weight: 700; }
+    .segment { display: grid; gap: 16px; margin-top: 22px; }
+    .report-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+    .report-actions a { display: inline-flex; align-items: center; justify-content: center; padding: 12px 18px; border-radius: 999px; background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid rgba(255,255,255,0.08); }
+    .error-box { display: none; background: #3b111b; color: #f8d7da; border-left: 4px solid #f3a5b1; padding: 16px 18px; border-radius: 14px; margin-bottom: 18px; }
+    .results { display: none; margin-top: 18px; }
+    .results-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .results-header h2 { font-size: 22px; }
+    .info-card { border-radius: 24px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); padding: 22px; }
+    .findings-list { display: grid; gap: 18px; margin-top: 18px; }
+    .finding-card { border-radius: 24px; padding: 22px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); }
+    .finding-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .badge { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border-radius: 999px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; background: rgba(110,231,183,0.14); color: var(--accent); }
+    .badge-regression { background: rgba(248,113,113,0.16); color: #fecaca; }
+    .badge-improvement { background: rgba(110,231,183,0.16); color: #7dd3fc; }
+    .badge-neutral { background: rgba(148,163,184,0.16); color: #cbd5e1; }
+    .badge-low { background: rgba(34,197,94,0.16); color: #86efac; }
+    .principle-tag { margin-left: auto; color: var(--accent); background: rgba(110,231,183,0.13); padding: 6px 12px; border-radius: 999px; font-size: 12px; }
+    .finding-impact, .finding-rec { margin-bottom: 10px; color: var(--muted); }
+    .accessibility-note { color: #f6c1c7; margin-top: 10px; }
+    .confidence-bar { display: grid; gap: 8px; }
+    .bar-track { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+    .conf-label { font-size: 13px; color: var(--muted); }
+    .past-reports-list { display: grid; gap: 12px; margin-top: 14px; }
+    .report-item { display: flex; justify-content: space-between; gap: 14px; align-items: center; border-radius: 24px; border: 1px solid rgba(255,255,255,0.08); padding: 16px; background: rgba(255,255,255,0.02); }
+    .report-item a { color: var(--accent2); font-size: 13px; }
+    @media (max-width: 860px) {
+      .status-grid, .report-actions { grid-template-columns: 1fr; }
+      .actions { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div>
+        <a class="back-btn" href="/">← Back to Home</a>
+        <h1>Level 3 — Shopify Regression Scan</h1>
+        <p class="note">Run the scan and review baseline comparisons, status, and generated regression reports.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Scan Control</h2>
+      <div id="errorBox" class="error-box"></div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="triggerLevel3Scan()">Run Level 3 Scan</button>
+        <button class="btn btn-secondary" onclick="refreshBaseline()">Refresh Baseline</button>
+      </div>
+      <div class="status-grid">
+        <div class="status-card"><strong>Status</strong><div id="scanStatus" class="status-value">idle</div></div>
+        <div class="status-card"><strong>Job</strong><div id="scanJobId" class="status-value">-</div></div>
+        <div class="status-card"><strong>Duration</strong><div id="scanDuration" class="status-value">-</div></div>
+      </div>
+    </div>
+    <div id="results" class="panel results">
+      <div class="results-header">
+        <h2>Scan Report</h2>
+        <span id="statusBadge" class="badge">Ready</span>
+      </div>
+      <div id="resultsContent" class="info-card">No scan has completed yet.</div>
+      <div class="report-actions">
+        <a id="jsonDownload" href="#" target="_blank">Download JSON</a>
+        <a id="htmlDownload" href="#" target="_blank">Download HTML</a>
+      </div>
+      <div><h3 style="margin-top:22px; margin-bottom:12px;">Past Reports</h3><div id="pastReportsList" class="past-reports-list">Loading reports...</div></div>
+    </div>
+  </div>
+  <script>
+    const errorBox = document.getElementById('errorBox');
+    const results = document.getElementById('results');
+    const scanStatus = document.getElementById('scanStatus');
+    const scanJobId = document.getElementById('scanJobId');
+    const scanDuration = document.getElementById('scanDuration');
+    const statusBadge = document.getElementById('statusBadge');
+    const resultsContent = document.getElementById('resultsContent');
+    const jsonDownload = document.getElementById('jsonDownload');
+    const htmlDownload = document.getElementById('htmlDownload');
+    let level3ReportJsonUrl = '';
+    let level3ReportHtmlUrl = '';
+    let pollTimer = null;
+
+    async function triggerLevel3Scan() {
+      hideError();
+      updateStatus('starting');
+      try {
+        const response = await fetch('/scan', { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) {
+          showErrorFromResponse(response.status, data);
+          updateStatus('idle');
+          return;
+        }
+        scanJobId.textContent = data.job_id || data.jobId || 'pending';
+        updateStatus('in progress');
+        pollScanStatus(data.job_id || data.jobId);
+      } catch (err) {
+        showError(err.message || 'Unable to start the scan.');
+        updateStatus('idle');
+      }
+    }
+
+    async function refreshBaseline() {
+      hideError();
+      updateStatus('refreshing');
+      try {
+        const response = await fetch('/baseline/refresh', { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) {
+          showErrorFromResponse(response.status, data);
+          updateStatus('idle');
+          return;
+        }
+        showStatusMessage('Baseline refreshed successfully.');
+        updateStatus('idle');
+      } catch (err) {
+        showError(err.message || 'Unable to refresh baseline.');
+        updateStatus('idle');
+      }
+    }
+
+    async function pollScanStatus(jobId) {
+      clearTimeout(pollTimer);
+      if (!jobId) {
+        updateStatus('idle');
+        return;
+      }
+      try {
+        const response = await fetch(`/scan/${encodeURIComponent(jobId)}`);
+        const data = await response.json();
+        if (!response.ok) {
+          showErrorFromResponse(response.status, data);
+          updateStatus('idle');
+          return;
+        }
+        scanStatus.textContent = data.status;
+        if (data.job_id) scanJobId.textContent = data.job_id;
+        if (data.report?.scan_meta?.duration_seconds) scanDuration.textContent = `${data.report.scan_meta.duration_seconds}s`;
+        if (data.status === 'completed') {
+          updateStatus('completed');
+          renderLevel3Results(data);
+          return;
+        }
+        if (data.status === 'failed') {
+          const errorMessage = data.error || 'Scan failed. Check the backend logs for details.';
+          showError(errorMessage);
+          updateStatus('failed');
+          return;
+        }
+        pollTimer = setTimeout(() => pollScanStatus(jobId), 2600);
+      } catch (err) {
+        showError(err.message || 'Unable to poll scan status.');
+        updateStatus('idle');
+      }
+    }
+
+    function renderLevel3Results(response) {
+      const report = response.report || {};
+      statusBadge.textContent = report.overall_status || 'unknown';
+      const items = report.findings || [];
+      level3ReportJsonUrl = response.report_json_url || '#';
+      level3ReportHtmlUrl = response.report_html_url || '#';
+      jsonDownload.href = level3ReportJsonUrl;
+      htmlDownload.href = level3ReportHtmlUrl;
+      resultsContent.innerHTML = `
+        <div class="info-card">
+          <p><strong>Summary:</strong> ${report.summary || 'No summary available.'}</p>
+          <p><strong>Overall:</strong> ${report.overall_status || 'unknown'}</p>
+          <p><strong>Duration:</strong> ${report.scan_meta?.duration_seconds || '-'} seconds</p>
+        </div>
+        <div class="findings-list">
+          ${items.map((page) => `
+            <div class="finding-card">
+              <div class="finding-top">
+                <span class="badge ${page.overall_status === 'regression' ? 'badge-regression' : 'badge-low'}">${page.overall_status || 'unknown'}</span>
+                <span class="principle-tag">${page.path || page.url || 'page'}</span>
+              </div>
+              <div class="finding-impact">Diff: ${page.diff_percentage || 0}%</div>
+              <div class="finding-rec">${page.reasoning || page.summary || 'No details available.'}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      results.style.display = 'block';
+      results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function updateStatus(label) {
+      scanStatus.textContent = label;
+      if (label === 'completed') {
+        statusBadge.textContent = 'COMPLETED';
+      }
+    }
+
+    function showStatusMessage(message) {
+      resultsContent.innerHTML = `<div class="info-card">${message}</div>`;
+      results.style.display = 'block';
+    }
+
+    function showErrorFromResponse(status, data) {
+      let message = `Error ${status}`;
+      if (data && data.detail) {
+        if (Array.isArray(data.detail)) {
+          message = data.detail.map(err => err.msg || JSON.stringify(err)).join('; ');
+        } else {
+          message = data.detail;
+        }
+      }
+      showError(message);
+    }
+
+    function showError(msg) {
+      console.log('showError called:', msg);
+      console.trace();
+      errorBox.textContent = `⚠ ${msg}`;
+      errorBox.style.display = 'block';
+    }
+
+    function hideError() {
+      errorBox.style.display = 'none';
+    }
+
+    async function loadPastReports() {
+      const list = document.getElementById('pastReportsList');
+      list.innerHTML = 'Loading reports...';
+      try {
+        const response = await fetch('/reports');
+        const data = await response.json();
+        if (!response.ok) {
+          list.innerHTML = 'Unable to load past reports.';
+          return;
+        }
+        if (!data.reports?.length) {
+          list.innerHTML = 'No past reports found.';
+          return;
+        }
+        list.innerHTML = data.reports.map((report) => `
+          <div class="report-item">
+            <div>
+              <div>${report.name}</div>
+              <div style="color:#6b7280; font-size:12px;">${report.timestamp}</div>
+            </div>
+            <div>
+              <a href="${report.json_url}" target="_blank">JSON</a>
+              ${report.html_url ? ` | <a href="${report.html_url}" target="_blank">HTML</a>` : ''}
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        list.innerHTML = 'Unable to load past reports.';
+      }
+    }
+
+    loadPastReports();
+  </script>
+  <script>window.addEventListener('DOMContentLoaded',()=>document.body.style.opacity='1');</script>
+</body>
+</html>

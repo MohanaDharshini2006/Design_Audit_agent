@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shopify Regression Report</title>
+<style>
+  body { background: #0b0c0e; color: #e8eaf0; font-family: Inter, sans-serif; margin:0; padding:24px; }
+  .container { max-width: 1100px; margin: 0 auto; }
+  .report-header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:24px; }
+  h1 { font-size: 28px; margin:0; }
+  .summary-card { background:#13151a; border:1px solid #22262f; border-radius:18px; padding:24px; margin-bottom:24px; }
+  .badge { display:inline-flex; padding:8px 14px; border-radius:999px; font-family:monospace; font-size:12px; text-transform:uppercase; }
+  .badge-regression { background:#2d1010; color:#f87171; }
+  .badge-improvement { background:#0a2d19; color:#34d399; }
+  .badge-warning { background:#352a10; color:#fbbf24; }
+  .page-card { background:#13151a; border:1px solid #22262f; border-radius:18px; padding:20px; margin-bottom:18px; }
+  .page-card-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+  .page-card-header h3 { margin:0; font-size:18px; }
+  .page-meta { color:#94a3b8; font-size:13px; margin-top:4px; }
+  .page-summary { color:#c0c4cc; font-size:14px; margin-bottom:14px; }
+  .finding-card { background:#0f1116; border:1px solid #1f2430; border-radius:14px; padding:16px; margin-bottom:12px; }
+  .finding-top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .principle-tag { font-family:monospace; font-size:12px; color:#a78bfa; background:#1a1528; border-radius:6px; padding:4px 8px; }
+  .finding-impact { color:#d1d5db; margin-bottom:8px; }
+  .finding-rec { color:#c0c4cc; font-size:14px; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="report-header">
+    <div>
+      <h1>Shopify Regression Report</h1>
+      <p style="color:#94a3b8; font-size:14px; margin-top:8px;">3 pages scanned · 84.7s elapsed</p>
+    </div>
+    <span class="badge badge-improvement">clean</span>
+  </div>
+  <div class="summary-card">
+    <p style="margin:0; font-size:15px; line-height:1.8;">All Shopify pages scanned cleanly against the current baseline.</p>
+  </div>
+  <section class='page-card'><header class='page-card-header'><div><h3>Home</h3><div class='page-meta'>/</div></div><span class='badge badge-improvement'>clean</span></header><div class='page-summary'>Diff: 0.0% · 0 findings</div><div class='finding-card'><div class='finding-impact'>No visual regression findings detected for this page.</div></div></section><section class='page-card'><header class='page-card-header'><div><h3>Collections</h3><div class='page-meta'>/collections/all</div></div><span class='badge badge-improvement'>clean</span></header><div class='page-summary'>Diff: 0.0% · 0 findings</div><div class='finding-card'><div class='finding-impact'>No visual regression findings detected for this page.</div></div></section><section class='page-card'><header class='page-card-header'><div><h3>Cart</h3><div class='page-meta'>/cart</div></div><span class='badge badge-warning'>warning</span></header><div class='page-summary'>Diff: 95.81% · 1 findings</div><div class='finding-card neutral'><div class='finding-top'><span class='badge badge-warning'>NEUTRAL</span><span class='principle-tag'>cart</span></div><div class='finding-impact'>Visual diff exceeded 2% but the regression classifier failed to provide a structured response.</div><div class='finding-rec'>The page changed visibly, but the automated classifier could not determine the impact precisely.</div><div class='finding-rec'>Severity: LOW · Confidence: 50%</div></div></section>
+</div>
+</body>
+</html>

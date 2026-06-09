@@ -500,6 +500,8 @@ function toggleJson() {
 }
 
 function showError(msg) {
+  console.log('showError called:', msg);
+  console.trace();
   errorBox.textContent = '⚠ ' + msg;
   errorBox.style.display = 'block';
 }

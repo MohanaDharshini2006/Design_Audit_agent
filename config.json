@@ -1,0 +1,13 @@
+{
+  "target_url": "https://storeiq-dev-sy9ldjdy.myshopify.com",
+  "store_password_selector": "input#password",
+  "store_submit_selector": "button[type='submit']",
+  "pages": [
+    {"name": "home", "url": "/", "scroll_position": 0},
+    {"name": "collections", "url": "/collections/all", "scroll_position": 0},
+    {"name": "cart", "url": "/cart", "scroll_position": 0}
+  ],
+  "viewport": {"width": 1280, "height": 800},
+  "baseline_dir": "baselines/",
+  "reports_dir": "reports/"
+}

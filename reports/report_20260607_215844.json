@@ -1,0 +1,36 @@
+{
+  "scan_meta": {
+    "timestamp": "2026-06-07T16:28:44Z",
+    "target_url": "https://storeiq-dev-sy9ldjdy.myshopify.com",
+    "pages_scanned": 3,
+    "duration_seconds": 82.6
+  },
+  "duration_seconds": 82.6,
+  "pages": [
+    {
+      "page": "home",
+      "url": "/",
+      "diff_percentage": 0.0,
+      "status": "clean",
+      "findings": []
+    },
+    {
+      "page": "collections",
+      "url": "/collections/all",
+      "diff_percentage": 0.0,
+      "status": "clean",
+      "findings": []
+    },
+    {
+      "page": "cart",
+      "url": "/cart",
+      "diff_percentage": 0.0,
+      "status": "clean",
+      "findings": []
+    }
+  ],
+  "overall_status": "clean",
+  "regression_count": 0,
+  "clean_count": 3,
+  "summary": "All Shopify pages scanned cleanly against the current baseline."
+}

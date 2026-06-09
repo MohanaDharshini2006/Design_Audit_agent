@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Level 2 Comparison | Design Audit Agent</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0a;
+      --surface: #101318;
+      --border: #2b2f39;
+      --text: #f6f7f9;
+      --muted: #8e98a9;
+      --accent: #6ee7b7;
+      --accent2: #38bdf8;
+      --card: rgba(16, 22, 30, 0.92);
+      --shadow: 0 24px 60px rgba(0,0,0,0.3);
+      --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      --heading: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    body {
+      min-height: 100vh;
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--text);
+      background: radial-gradient(circle at top, #11161c 0%, #08090b 45%, #020203 100%);
+      opacity: 0;
+      transition: opacity 350ms ease;
+    }
+    h1,h2,h3,h4 { font-family: var(--heading); letter-spacing: -0.3px; }
+    a { color: inherit; }
+    .page { max-width: 1180px; margin: 0 auto; padding: 24px 28px 48px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+    .topbar h1 { font-family: var(--heading); font-size: 30px; letter-spacing: -0.3px; }
+    .back-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 999px; border: 1px solid rgba(110,231,183,0.3); color: #6ee7b7; font-size: 15px; font-weight: 600; background: rgba(110,231,183,0.08); text-decoration: none; margin-bottom: 24px; transition: background 0.2s; }
+    .back-btn:hover { background: rgba(110,231,183,0.15); }
+    .note { color: var(--muted); margin-top: 8px; font-size: 14px; }
+    .panel { background: var(--card); border: 1px solid rgba(255,255,255,0.05); border-radius: 24px; box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .panel h2 { font-size: 20px; margin-bottom: 18px; }
+    .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .upload-card { border-radius: 24px; background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.08); padding: 22px; min-height: 220px; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; text-align: center; }
+    .upload-card .upload-label { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 12px 20px; border-radius: 999px; border: 1px solid rgba(110,231,183,0.18); color: var(--accent); background: rgba(110,231,183,0.06); font-weight: 700; }
+    .upload-card input { display: none; }
+    .upload-card .preview-image { max-width: 100%; max-height: 220px; border-radius: 12px; margin-top: 16px; display: none; }
+    .file-name { margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .file-note { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 18px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: 14px 22px; border-radius: 999px; border: none; cursor: pointer; font-weight: 700; transition: transform 0.2s ease, background 0.2s ease; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #061c15; }
+    .btn-secondary { background: rgba(255,255,255,0.05); color: var(--text); }
+    .btn-primary:hover, .btn-secondary:hover { transform: translateY(-1px); }
+    .error-box { display: none; background: #3b111b; color: #f8d7da; border-left: 4px solid #f3a5b1; padding: 16px 18px; border-radius: 14px; margin-bottom: 18px; }
+    .results { display: none; margin-top: 18px; }
+    .results-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .results-header h2 { font-size: 22px; }
+    .badge { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border-radius: 999px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; background: rgba(110,231,183,0.14); color: var(--accent); }
+    .badge-regression { background: rgba(248,113,113,0.16); color: #fecaca; }
+    .badge-improvement { background: rgba(110,231,183,0.16); color: #7dd3fc; }
+    .badge-neutral { background: rgba(148,163,184,0.16); color: #cbd5e1; }
+    .badge-low { background: rgba(34,197,94,0.16); color: #86efac; }
+    .ba-real-time { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .meta-item { border: 1px solid rgba(255,255,255,0.06); border-radius: 24px; padding: 18px; background: rgba(255,255,255,0.03); }
+    .meta-item .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .meta-item .value { font-size: 18px; font-weight: 700; }
+    .summary-card { border-radius: 24px; padding: 22px; font-size: 15px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); margin-bottom: 20px; }
+    .findings-list { display: grid; gap: 18px; }
+    .finding-card { border-radius: 24px; padding: 22px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); }
+    .finding-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .finding-top .principle-tag { margin-left: auto; color: var(--accent); background: rgba(110,231,183,0.13); padding: 6px 12px; border-radius: 999px; font-size: 12px; }
+    .finding-impact, .finding-rec { margin-bottom: 10px; color: var(--muted); }
+    .location { color: var(--accent2); font-size: 13px; }
+    .confidence-bar { display: grid; gap: 8px; }
+    .bar-track { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+    .conf-label { font-size: 13px; color: var(--muted); }
+    pre { background: rgba(255,255,255,0.04); border-radius: 24px; padding: 18px; overflow-x: auto; margin-top: 16px; max-height: 320px; }
+    @media (max-width: 860px) {
+      .upload-grid, .ba-real-time { grid-template-columns: 1fr; }
+      .actions { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div>
+        <a class="back-btn" href="/">← Back to Home</a>
+        <h1>Level 2 — Before / After Compare</h1>
+        <p class="note">Upload the baseline and current screenshots to compare design changes, regressions, and improvements.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Upload Baseline + Current Images</h2>
+      <div id="errorBox" class="error-box"></div>
+      <div class="upload-grid">
+        <div class="upload-card">
+          <input id="baselineInput" type="file" accept="image/*" />
+          <label for="baselineInput" class="upload-label">Choose baseline image</label>
+          <p class="file-note">A screenshot of the earlier design state.</p>
+          <img id="baselinePreview" class="preview-image" src="" alt="Baseline preview" />
+          <div id="baselineName" class="file-name"></div>
+        </div>
+        <div class="upload-card">
+          <input id="currentInput" type="file" accept="image/*" />
+          <label for="currentInput" class="upload-label">Choose current image</label>
+          <p class="file-note">A screenshot of the current design state.</p>
+          <img id="currentPreview" class="preview-image" src="" alt="Current preview" />
+          <div id="currentName" class="file-name"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="compareBtn" class="btn btn-primary" onclick="runCompare()">Run Comparison</button>
+        <button class="btn btn-secondary" onclick="resetCompare()">Reset</button>
+      </div>
+    </div>
+    <div id="results" class="panel results">
+      <div class="results-header">
+        <h2>Comparison Report</h2>
+        <span id="overallBadge" class="badge">Pending</span>
+      </div>
+      <div class="ba-real-time" id="metaRow"></div>
+      <div id="summaryCard" class="summary-card"></div>
+      <div id="findingsList" class="findings-list"></div>
+      <button class="btn btn-secondary" onclick="toggleJson()">Toggle JSON <span id="jsonArrow">▼</span></button>
+      <pre id="jsonOutput" style="display:none;"></pre>
+    </div>
+  </div>
+  <script>
+    const baselineInput = document.getElementById('baselineInput');
+    const currentInput = document.getElementById('currentInput');
+    const errorBox = document.getElementById('errorBox');
+    const results = document.getElementById('results');
+    let jsonVisible = false;
+
+    // preview handlers for styled uploads
+    const baselinePreview = document.getElementById('baselinePreview');
+    const currentPreview = document.getElementById('currentPreview');
+    const baselineName = document.getElementById('baselineName');
+    const currentName = document.getElementById('currentName');
+
+    baselineInput.addEventListener('change', function(e) {
+      const f = e.target.files?.[0] ?? null;
+      if (!f) { baselinePreview.style.display = 'none'; baselineName.textContent = ''; return; }
+      if (!f.type.startsWith('image/')) { baselineName.textContent = 'Invalid file'; return; }
+      baselinePreview.src = URL.createObjectURL(f);
+      baselinePreview.style.display = 'block';
+      baselineName.textContent = f.name;
+    });
+
+    currentInput.addEventListener('change', function(e) {
+      const f = e.target.files?.[0] ?? null;
+      if (!f) { currentPreview.style.display = 'none'; currentName.textContent = ''; return; }
+      if (!f.type.startsWith('image/')) { currentName.textContent = 'Invalid file'; return; }
+      currentPreview.src = URL.createObjectURL(f);
+      currentPreview.style.display = 'block';
+      currentName.textContent = f.name;
+    });
+
+    function resetCompare() {
+      baselineInput.value = '';
+      currentInput.value = '';
+      results.style.display = 'none';
+      jsonVisible = false;
+      document.getElementById('jsonOutput').style.display = 'none';
+      hideError();
+    }
+
+    async function runCompare() {
+      const baseline = baselineInput.files?.[0];
+      const current = currentInput.files?.[0];
+      if (!baseline || !current) {
+        showError('Select both baseline and current images before comparing.');
+        return;
+      }
+      hideError();
+      const formData = new FormData();
+      formData.append('baseline', baseline);
+      formData.append('current', current);
+      document.getElementById('compareBtn').textContent = 'Comparing…';
+      document.getElementById('compareBtn').disabled = true;
+      try {
+        const response = await fetch('/compare', { method: 'POST', body: formData });
+        const data = await response.json();
+        if (!response.ok) {
+          showErrorFromResponse(response.status, data);
+          return;
+        }
+        renderResults(data, 'compare');
+      } catch (err) {
+        showError(err.message || 'Unable to complete the comparison.');
+      } finally {
+        document.getElementById('compareBtn').textContent = 'Run Comparison';
+        document.getElementById('compareBtn').disabled = false;
+      }
+    }
+
+    function renderResults(report, mode = 'compare') {
+      const isCompare = mode === 'compare' || Array.isArray(report.differences);
+      document.querySelector('.results-header h2').textContent = isCompare ? 'Comparison Report' : 'Audit Report';
+      const badgeText = isCompare ? report.overall_verdict : report.overall_severity;
+      const badge = document.getElementById('overallBadge');
+      badge.textContent = badgeText;
+      badge.className = isCompare ? verdictBadgeClass(report.overall_verdict) : `badge badge-${report.overall_severity}`;
+      const meta = document.getElementById('metaRow');
+      if (isCompare) {
+        meta.innerHTML = `
+          <div class="meta-item"><div class="label">Improvements</div><div class="value">${report.improvement_count}</div></div>
+          <div class="meta-item"><div class="label">Regressions</div><div class="value">${report.regression_count}</div></div>
+          <div class="meta-item"><div class="label">Neutral</div><div class="value">${report.neutral_count}</div></div>
+          <div class="meta-item"><div class="label">Model</div><div class="value" style="font-size:13px">${report.model || 'meta-llama/llama-4-scout-17b-16e-instruct'}</div></div>
+        `;
+        document.getElementById('summaryCard').innerHTML = `<div class="report-heading">${report.overall_verdict}</div>${report.summary}`;
+        const list = document.getElementById('findingsList');
+        list.innerHTML = report.differences.map((d) => {
+          const direction = d.direction.toLowerCase();
+          const cardClass = direction === 'improvement' ? 'improvement' : direction === 'regression' ? 'regression' : 'neutral';
+          const access = d.accessibility_flag ? `<div class="accessibility-note">⚠ Accessibility: ${d.accessibility_detail || 'Flagged by the agent.'}</div>` : '';
+          return `
+            <div class="finding-card ${cardClass}">
+              <div class="finding-top">
+                <span class="badge badge-${cardClass}">${d.direction}</span>
+                <span class="principle-tag">${d.area}</span>
+              </div>
+              <div class="finding-impact">🔍 ${d.what_changed}</div>
+              <div class="finding-rec">💬 ${d.reasoning}</div>
+              <div class="finding-rec">✨ UX impact: ${d.ux_impact}</div>
+              ${access}
+              <div class="confidence-bar">
+                <div class="bar-track"><div class="bar-fill" style="width:${d.confidence}%"></div></div>
+                <div class="conf-label">Confidence: ${d.confidence}%</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        meta.innerHTML = `
+          <div class="meta-item"><div class="label">Findings</div><div class="value">${report.findings.length}</div></div>
+          <div class="meta-item"><div class="label">Overall</div><div class="value">${report.overall_severity.toUpperCase()}</div></div>
+          <div class="meta-item"><div class="label">Model</div><div class="value" style="font-size:13px">${report.scan_meta.model}</div></div>
+          <div class="meta-item"><div class="label">Scanned at</div><div class="value" style="font-size:13px">${report.scan_meta.timestamp}</div></div>
+        `;
+        document.getElementById('summaryCard').textContent = report.summary;
+        const list = document.getElementById('findingsList');
+        list.innerHTML = report.findings.map((f) => `
+          <div class="finding-card">
+            <div class="finding-top">
+              <span class="badge badge-${f.severity}">${f.severity}</span>
+              <span class="principle-tag">${f.principle}</span>
+              <span class="location">📍 ${f.location}</span>
+            </div>
+            <div class="finding-impact">⚠️ ${f.user_impact}</div>
+            <div class="finding-rec">✅ ${f.recommendation}</div>
+            <div class="confidence-bar">
+              <div class="bar-track"><div class="bar-fill" style="width:${f.confidence}%"></div></div>
+              <div class="conf-label">Confidence: ${f.confidence}%</div>
+            </div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('jsonOutput').textContent = JSON.stringify(report, null, 2);
+      results.style.display = 'block';
+      results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function verdictBadgeClass(verdict) {
+      const normalized = verdict.toLowerCase();
+      if (normalized.includes('regression')) return 'badge badge-regression';
+      if (normalized.includes('improvement')) return 'badge badge-improvement';
+      return 'badge badge-neutral';
+    }
+
+    function toggleJson() {
+      jsonVisible = !jsonVisible;
+      document.getElementById('jsonOutput').style.display = jsonVisible ? 'block' : 'none';
+      document.getElementById('jsonArrow').textContent = jsonVisible ? '▲' : '▼';
+    }
+
+    function showErrorFromResponse(status, data) {
+      let message = `Error ${status}`;
+      if (data && data.detail) {
+        if (Array.isArray(data.detail)) {
+          message = data.detail.map(err => err.msg || JSON.stringify(err)).join('; ');
+        } else {
+          message = data.detail;
+        }
+      }
+      showError(message);
+    }
+
+    function showError(msg) {
+      console.log('showError called:', msg);
+      console.trace();
+      errorBox.textContent = `⚠ ${msg}`;
+      errorBox.style.display = 'block';
+    }
+
+    function hideError() {
+      errorBox.style.display = 'none';
+    }
+  </script>
+  <script>window.addEventListener('DOMContentLoaded',()=>document.body.style.opacity='1');</script>
+</body>
+</html>

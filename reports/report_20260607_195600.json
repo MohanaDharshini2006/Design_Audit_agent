@@ -1,0 +1,46 @@
+{
+  "scan_meta": {
+    "timestamp": "2026-06-07T14:26:00Z",
+    "target_url": "https://storeiq-dev-sy9ldjdy.myshopify.com",
+    "pages_scanned": 3,
+    "duration_seconds": 88.3
+  },
+  "duration_seconds": 88.3,
+  "pages": [
+    {
+      "page": "home",
+      "url": "/",
+      "diff_percentage": 6.55,
+      "status": "warning",
+      "findings": [
+        {
+          "area": "home",
+          "what_changed": "Visual diff exceeded 2% but the regression classifier failed to provide a structured response.",
+          "direction": "neutral",
+          "severity": "low",
+          "confidence": 50,
+          "false_positive": false,
+          "ux_impact": "The page changed visibly, but the automated classifier could not determine the impact precisely."
+        }
+      ]
+    },
+    {
+      "page": "collections",
+      "url": "/collections/all",
+      "diff_percentage": 0.0,
+      "status": "clean",
+      "findings": []
+    },
+    {
+      "page": "cart",
+      "url": "/cart",
+      "diff_percentage": 0.0,
+      "status": "clean",
+      "findings": []
+    }
+  ],
+  "overall_status": "clean",
+  "regression_count": 0,
+  "clean_count": 2,
+  "summary": "All Shopify pages scanned cleanly against the current baseline."
+}
