@@ -1,82 +1,224 @@
-# Design Audit Agent — Agent 1, Level 1
+# Design Audit Agent
 
-An autonomous UI/UX design audit agent powered by Claude Vision. Upload a screenshot and receive structured JSON findings across five design principles.
+An AI-powered design audit system with three levels — single image audit, before/after comparison, and autonomous Shopify regression scanning.
+
+Built with Groq Vision API (Llama 4 Scout), FastAPI, and Selenium.
+
+![Python](https://img.shields.io/badge/Python-3.10+-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-green) ![Groq](https://img.shields.io/badge/Groq-Vision_API-orange)
+
+---
 
 ## What It Does
 
-- Accepts PNG, JPG, or WebP screenshots
-- Evaluates against: Visual Hierarchy, Contrast (WCAG AA), Spacing, Alignment, Consistency
-- Returns structured JSON with severity, location, confidence score, and specific recommendations
-- Zero hallucinations — every finding references something visible in the image
+| Level | Name | What It Does |
+|---|---|---|
+| Level 1 | Design Audit | Upload a screenshot → get structured design findings |
+| Level 2 | Before & After Comparison | Upload two screenshots → get a visual regression report |
+| Level 3 | Autonomous Regression Scan | Point it at your Shopify store → it scans automatically |
+
+---
+
+## Features
+
+- Evaluates designs against 5 principles: Visual Hierarchy, Contrast (WCAG AA), Spacing, Alignment, Consistency
+- Severity ratings: critical / high / medium / low / info
+- Confidence score per finding (0–100)
+- Accessibility regression detection with contrast ratio analysis
+- Pixel-level diff using Pillow ImageChops
+- Background job system with real-time status polling
+- JSON + HTML report generation
+- Pydantic validation on every AI response
+- Retry logic for transient API failures
+
+---
+
+## Project Structure
+
+```
+Design Audit Agent/
+├── main.py              # FastAPI app + all API endpoints
+├── agent_level3.py      # Selenium browser automation + regression logic
+├── index.html           # Home page
+├── level1.html          # Level 1 audit UI
+├── level2.html          # Level 2 comparison UI
+├── level3.html          # Level 3 scan UI
+├── config.json          # Shopify store config (pages, viewport, paths)
+├── requirements.txt     # Python dependencies
+├── .env                 # API keys (not committed)
+├── baselines/           # Baseline screenshots (auto-created)
+└── reports/             # Generated reports (auto-created)
+```
+
+---
 
 ## Setup
 
+### 1. Clone the repo
+
 ```bash
-# 1. Install dependencies
-pip install -r requirements.txt
-
-# 2. Set your Anthropic API key in .env or environment
-export ANTHROPIC_API_KEY=sk-ant-...
-
-# 3. Run the server
-python main.py
+git clone https://github.com/yourusername/design-audit-agent.git
+cd design-audit-agent
 ```
 
-Then open http://localhost:8000 in your browser and upload any screenshot.
+### 2. Create virtual environment
 
-## API
+```bash
+python -m venv .venv
 
-### POST /audit
-Upload an image and get a design audit report.
+# Windows
+.venv\Scripts\Activate.ps1
 
-**Request:** multipart/form-data with `file` field (PNG/JPG/WebP, max 10MB)
+# Mac/Linux
+source .venv/bin/activate
+```
 
-**Response:**
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Set up environment variables
+
+Create a `.env` file in the root folder:
+
+```env
+GROQ_API_KEY=gsk_your_groq_api_key_here
+SHOPIFY_STORE_PASSWORD=your_store_password
+```
+
+Get your Groq API key at [console.groq.com/keys](https://console.groq.com/keys)
+
+### 5. Configure your Shopify store
+
+Edit `config.json`:
+
 ```json
 {
-  "findings": [
-    {
-      "principle": "Contrast",
-      "location": "top navigation bar, right side",
-      "severity": "high",
-      "confidence": 88,
-      "user_impact": "Text is difficult to read for users with low vision",
-      "recommendation": "Increase text color from #999 to #555 to meet WCAG AA 4.5:1 ratio"
-    }
+  "target_url": "https://your-store.myshopify.com",
+  "store_password_selector": "input#password",
+  "store_submit_selector": "button[type='submit']",
+  "pages": [
+    {"name": "home", "url": "/", "scroll_position": 0},
+    {"name": "collections", "url": "/collections/all", "scroll_position": 0},
+    {"name": "cart", "url": "/cart", "scroll_position": 0}
   ],
-  "summary": "Overall assessment of the UI...",
-  "overall_severity": "high",
-  "scan_meta": {
-    "model": "claude-opus-4-5",
-    "findings_count": 4,
-    "timestamp": "2026-06-06T10:00:00Z"
-  }
+  "viewport": {"width": 1280, "height": 800},
+  "baseline_dir": "baselines/",
+  "reports_dir": "reports/"
 }
 ```
 
-### GET /health
-Check if the server and API key are configured correctly.
+### 6. Run the server
 
-## Architecture Decisions
+```bash
+python main.py
+```
 
-- **Single file design** — kept simple for Level 1; easy to extend
-- **Retry logic** — retries on JSON parse failure and API timeout (max 2 retries)
-- **Pydantic validation** — every finding is validated before returning; bad output from Claude is caught and surfaced
-- **No mocking** — all calls hit real Claude API, all findings must be verifiable
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
 
-## Trade-offs
+---
 
-- Model responses can vary; prompt is tuned to minimize vague findings
-- Confidence scores are Claude's self-assessment — treat < 70% findings with extra scrutiny
-- No image preprocessing (resize, crop) — large images may cost more tokens
-- Level 2 (before/after comparison) not implemented yet
+## API Endpoints
 
-## Files
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/audit` | Single image design audit |
+| POST | `/compare` | Before/after image comparison |
+| POST | `/scan` | Start autonomous Level 3 scan |
+| GET | `/scan/{job_id}` | Poll scan status and get report |
+| POST | `/baseline/refresh` | Refresh baseline screenshots |
+| GET | `/reports` | List all past reports |
+| GET | `/health` | Check server and API key status |
+
+---
+
+## How Each Level Works
+
+### Level 1 — Design Audit
+
+1. Upload a PNG, JPG, or WebP screenshot (max 10MB)
+2. Click **Run Design Audit**
+3. The agent sends the image to Groq Vision
+4. Returns 3–8 findings with severity, location, impact, and recommendation
+
+### Level 2 — Before & After Comparison
+
+1. Upload baseline image (before) and current image (after)
+2. Click **Run Comparison**
+3. Agent identifies minimum 5 visible differences
+4. Each difference is classified as improvement / regression / neutral
+5. Overall verdict: Net Improvement, Net Regression, or Mixed
+
+### Level 3 — Autonomous Regression Scan
+
+1. Click **Run Level 3 Scan**
+2. Agent launches headless Chrome via Selenium
+3. Navigates to each configured page
+4. First run → saves baseline screenshots
+5. Subsequent runs → compares against baseline using pixel diff
+6. Changed regions sent to Groq Vision for analysis
+7. Generates JSON + HTML report
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Python, FastAPI, Uvicorn |
+| AI Model | Groq Vision API — Llama 4 Scout 17B |
+| Browser Automation | Selenium, ChromeDriver, webdriver-manager |
+| Image Diffing | Pillow (ImageChops) |
+| Data Validation | Pydantic |
+| Frontend | HTML, CSS, Vanilla JavaScript |
+| Environment | python-dotenv |
+
+---
+
+## Requirements
 
 ```
-main.py          — FastAPI app + Claude agent logic
-index.html       — Browser UI for testing
-requirements.txt — Python dependencies
-README.md        — This file
-.env             — Environment variables configuration
+fastapi
+uvicorn
+python-dotenv
+pillow
+selenium
+webdriver-manager
+groq
+pydantic
+aiofiles
+requests
 ```
+
+---
+
+## Environment Variables
+
+| Variable | Description |
+|---|---|
+| `GROQ_API_KEY` | Your Groq API key from console.groq.com |
+| `SHOPIFY_STORE_PASSWORD` | Password for your Shopify development store |
+
+---
+
+## Notes
+
+- Level 3 requires Google Chrome to be installed on your machine
+- ChromeDriver is downloaded automatically by webdriver-manager
+- Baseline screenshots are stored in the `baselines/` folder
+- Reports are stored in the `reports/` folder
+- Both folders are created automatically on first run
+- Full scan of 3 pages completes in under 3 minutes
+
+---
+
+## Demo
+
+The system was tested against a live Shopify development store scanning three pages: homepage, collections, and cart. After making a visible color scheme change in the Shopify theme editor, the Level 3 scanner correctly detected the header change as a regression with pixel diff percentage and AI-generated analysis of what changed.
+
+---
+
+## License
+
+MIT
